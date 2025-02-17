@@ -1,4 +1,4 @@
-const _version = 1.12;
+const _version = 1.13;
 
 class MicroGraph {
 
@@ -42,8 +42,8 @@ class MicroGraph {
         this.makeVerticalLines();
         this.makeHorizontalLines();
 
-        let values = this.data.values.length;
-        for ( let vi = 0; vi < values; vi++){
+        let valuesLength = this.data.values.length;
+        for ( let vi = 0; vi < valuesLength; vi++){
             this.makeGradient(vi);
             this.makeGraphLine(vi);
             this.makeDots(vi);
@@ -59,11 +59,11 @@ class MicroGraph {
     loadData(data){
         this.minBorder = data.yScale[0].start;
         this.maxBorder = data.yScale[0].end;
-        this.minValue  = data.yScale[0].start;
-        this.maxValue  = data.yScale[0].end;
+        this.minValue  = data.yScale[0].end;
+        this.maxValue  = data.yScale[0].start;
 
-        let values = this.data.values.length;
-        for ( let vi = 0; vi < values; vi++){
+        let valuesLength = this.data.values.length;
+        for ( let vi = 0; vi < valuesLength; vi++){
             this.calcMinMax(vi);
         }
 
@@ -356,14 +356,15 @@ class MicroGraph {
     }
 
     calcMinMax(vi){
-        const valuesLength = this.data.values[vi].length;
+        const valuesVi = this.data.values[vi];
+        
         let maxBorder = this.maxBorder;
         let minBorder = this.minBorder;
         let minValue = this.minValue;
         let maxValue = this.maxValue;
 
-        for ( let i = 0; i < valuesLength; i++){
-            let currValue = this.data.values[vi][i];
+        for ( let i = 0; i < valuesVi.length; i++){
+            let currValue = parseFloat(valuesVi[i]);
 
             if ( currValue < minBorder){
                 minBorder = currValue;
@@ -401,10 +402,10 @@ class MicroGraph {
         
         if ( (dot > -1) && (dot < this.data.values[0].length) )  {
             
-            const viLen = this.data.values.length;
+            const viLength = this.data.values.length;
 
             let maxValue = parseFloat(this.data.values[0][dot]);
-            for ( let vi = 1; vi < viLen; vi++){
+            for ( let vi = 1; vi < viLength; vi++){
                 const currValue = parseFloat(this.data.values[vi][dot]);
                 if ( currValue > maxValue){
                     maxValue = currValue;
@@ -440,7 +441,7 @@ class MicroGraph {
                 graphTip.querySelector('span.title').textContent = this.data.xScale[0].labels[dot] + xSuffix;
 
                 let ulLiStrong = graphTip.querySelectorAll('ul li strong');
-                for ( let vi = 0; vi < viLen; vi++){
+                for ( let vi = 0; vi < viLength; vi++){
                     ulLiStrong[vi].textContent = this.data.values[vi][dot] + ySuffix;
                 }
 
