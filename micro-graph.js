@@ -1,4 +1,4 @@
-const _version = 1.13;
+const _version = 1.14;
 
 class MicroGraph {
 
@@ -23,6 +23,9 @@ class MicroGraph {
             this.regionHeight = undefined;
             this.regionPixelValue = undefined;
             this.labelWidth = undefined;
+            this.labelStep  = 1;
+            this.minLabelGap = 8;
+            this.labelFont  = '10px Arial';
 
             this.loadData(data);
             this.resizeCanvas();
@@ -99,6 +102,7 @@ class MicroGraph {
         this.regionHeight = (this.canvas.clientHeight - this.offsetY*2) / (this.regionLength - 1);
         const regionSum = this.maxBorder - this.minBorder;
         this.regionPixelValue =  (this.canvas.clientHeight - this.offsetY*2) / regionSum;
+        this.labelStep = this.calcLabelStep();
     }
 
     fillTableArea(){
@@ -140,29 +144,30 @@ class MicroGraph {
     }
 
     makeVerticalLines(){
+        const xScale = this.data.xScale[0];
+        const labelLength = xScale.labels.length;
         //Set line settings
         this.ctx.lineWidth = 1;
         this.ctx.strokeStyle = 'rgb(220 220 220 / 100%)';
-
         //Set text label settings
-        this.ctx.font = '10px Arial';
-        this.ctx.textAlign = 'center'
+        this.ctx.font = this.labelFont;
+        this.ctx.textAlign = 'center';
         this.ctx.fillStyle = 'rgb(90 90 90 / 100%)';
-
-        const labelLength = this.data.xScale[0].labels.length;
-
         const yStart = this.offsetY - this.edge - 1;
         const yEnd = this.canvas.clientHeight - this.offsetY + this.edge;
 
-        for ( let i = 0; i < labelLength; i++){
-            const xCol = this.offsetX + (i + 0.5) * this.labelWidth;
+        //Прореживание сетки и подписей
+        const step = this.labelStep;
+        //anchor: 'last' — чтобы последняя колонка (например, текущий час) была видна всегда
+        const first = (xScale.anchor === 'last') ? (labelLength - 1) % step : 0;
 
+        for ( let i = first; i < labelLength; i += step ){
+            const xCol = this.offsetX + (i + 0.5) * this.labelWidth;
             this.ctx.beginPath();
             this.ctx.moveTo( xCol, yStart );
             this.ctx.lineTo( xCol, yEnd );
             this.ctx.stroke();
-
-            this.ctx.fillText( this.data.xScale[0].labels[i], xCol, this.canvas.clientHeight - 6 );
+            this.ctx.fillText( String(xScale.labels[i]), xCol, this.canvas.clientHeight - 6 );
         }
     }
 
@@ -395,6 +400,37 @@ class MicroGraph {
         }
 
         return regionStep;
+    }
+
+    calcLabelStep(){
+        const xScale = this.data.xScale[0];
+        const labels = xScale.labels;
+        const labelLength = labels.length;
+
+        //Ручной шаг: xScale[0].step = 2, 3, ... (undefined или 'auto' — авторасчёт)
+        const fixedStep = parseInt(xScale.step, 10);
+        if (Number.isFinite(fixedStep) && fixedStep > 1){
+            return fixedStep;
+        }
+        if (labelLength < 2 || !(this.labelWidth > 0)){
+            return 1;
+        }
+
+        //Ширина самой длинной подписи
+        this.ctx.font = this.labelFont;
+        let textWidth = 0;
+        for ( let i = 0; i < labelLength; i++){
+            const w = this.ctx.measureText(String(labels[i])).width;
+            if (w > textWidth){
+                textWidth = w;
+            }
+        }
+
+        //Сколько колонок нужно, чтобы влезла подпись + зазор
+        const gap = (xScale.minGap !== undefined) ? xScale.minGap : this.minLabelGap;
+        const step = Math.ceil((textWidth + gap) / this.labelWidth);
+
+        return Math.max(1, step);
     }
 
     graphMouseMove(event){
